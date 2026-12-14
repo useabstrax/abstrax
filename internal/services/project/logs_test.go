@@ -26,7 +26,7 @@ func TestBuildNginxConfigWritesProjectLogs(t *testing.T) {
 	if accessAt < 0 || errorAt < 0 || accessAt > errorAt {
 		t.Fatalf("config missing project logs:\n%s", conf)
 	}
-	if !strings.Contains(conf, "    index index.html index.htm index.php;\n"+access+errorLine+"\n    location / {\n") {
+	if !strings.Contains(conf, "    index index.html index.htm index.php;\n"+access+errorLine+"\n    charset utf-8;\n") {
 		t.Fatalf("log lines changed the surrounding vhost:\n%s", conf)
 	}
 }
@@ -45,7 +45,7 @@ func TestBuildNginxConfigSharedLogsOmitsDirectives(t *testing.T) {
 	if strings.Contains(conf, "access_log") || strings.Contains(conf, "error_log") {
 		t.Fatalf("shared logs config wrote log directives:\n%s", conf)
 	}
-	if !strings.Contains(conf, "    index index.html index.htm index.php;\n\n    location / {\n") {
+	if !strings.Contains(conf, "    index index.html index.htm index.php;\n\n    charset utf-8;\n") {
 		t.Fatalf("shared logs config changed the vhost:\n%s", conf)
 	}
 }
