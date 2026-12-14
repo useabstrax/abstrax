@@ -4,6 +4,12 @@ All notable changes to Abstrax are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Nginx vhost security defaults** - Virtual hosts for PHP and static projects refuse hidden files (`location ~ /\.(?!well-known) { deny all; }`, placed before the PHP location so `/.env.php` is refused rather than run), send `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff`, set `server_tokens off` and `charset utf-8`. `.env`, `.git/` and `.htaccess` under the web root return 403; `/.well-known/` is still served. Node and Ruby projects are unchanged, since the app behind `proxy_pass` sets its own headers.
+
 ## [4.0.0] - 2026-11-15
 
 ### Added

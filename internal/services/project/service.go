@@ -792,12 +792,21 @@ func writeServerBody(sb *strings.Builder, opts vhostConfig, root, logLines strin
 	sb.WriteString(logLines)
 	sb.WriteString("\n")
 
+	servesFiles := opts.Runtime != RuntimeNode && opts.Runtime != RuntimeRuby
+	if servesFiles {
+		writeHardening(sb)
+	}
+
 	// Redirects come first so they win over the runtime locations below.
 	redirects, err := renderRedirects(opts.Redirects)
 	if err != nil {
 		return err
 	}
 	sb.WriteString(redirects)
+
+	if servesFiles {
+		writeDotfileDeny(sb)
+	}
 
 	switch opts.Runtime {
 	case RuntimePHP:
@@ -843,6 +852,27 @@ func writeServerBody(sb *strings.Builder, opts vhostConfig, root, logLines strin
 		sb.WriteString("    }\n")
 	}
 	return nil
+}
+
+// writeHardening writes the server-level defaults for projects whose files
+// nginx serves itself (PHP and static). Node and Ruby apps answer for
+// themselves behind proxy_pass, so they set their own headers.
+func writeHardening(sb *strings.Builder) {
+	sb.WriteString("    charset utf-8;\n")
+	sb.WriteString("    server_tokens off;\n\n")
+	sb.WriteString("    add_header X-Frame-Options \"SAMEORIGIN\" always;\n")
+	sb.WriteString("    add_header X-Content-Type-Options \"nosniff\" always;\n\n")
+}
+
+// writeDotfileDeny refuses requests for hidden files and folders (.env, .git,
+// .htaccess, ...) under the web root, except /.well-known. It goes before the
+// runtime locations: nginx uses the first matching regex location, so
+// /.env.php is denied rather than run. Redirects are exact-match locations
+// and still win.
+func writeDotfileDeny(sb *strings.Builder) {
+	sb.WriteString("    location ~ /\\.(?!well-known) {\n")
+	sb.WriteString("        deny all;\n")
+	sb.WriteString("    }\n\n")
 }
 
 func loadApprovedRoots() ([]string, error) {
