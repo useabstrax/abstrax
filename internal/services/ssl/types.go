@@ -14,6 +14,18 @@ type AddOptions struct {
 	CertName string
 }
 
+// AdoptOptions holds options for giving a project a certificate certbot
+// already holds.
+type AdoptOptions struct {
+	ProjectName string
+	// CertName is the certbot lineage under <letsencrypt>/live.
+	CertName string
+	// Domains are the names to record; empty means the names on the certificate.
+	Domains      []string
+	RedirectHTTP bool
+	DryRun       bool
+}
+
 // RenewOptions holds options for renewing certificates.
 type RenewOptions struct {
 	Project string

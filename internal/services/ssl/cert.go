@@ -15,8 +15,9 @@ const expiringWindow = 30 * 24 * time.Hour
 
 // certInfo is what Abstrax reads from a certificate on disk.
 type certInfo struct {
-	NotAfter time.Time
-	Domains  []string
+	NotBefore time.Time
+	NotAfter  time.Time
+	Domains   []string
 }
 
 // readCertificate parses the leaf certificate in a certbot live directory.
@@ -57,7 +58,7 @@ func parseCertificatePEM(data []byte) (*certInfo, error) {
 		if len(domains) == 0 && cert.Subject.CommonName != "" {
 			domains = []string{cert.Subject.CommonName}
 		}
-		return &certInfo{NotAfter: cert.NotAfter.UTC(), Domains: domains}, nil
+		return &certInfo{NotBefore: cert.NotBefore.UTC(), NotAfter: cert.NotAfter.UTC(), Domains: domains}, nil
 	}
 }
 

@@ -20,6 +20,7 @@ func NewSSLCmd() *cobra.Command {
 
 	cmd.AddCommand(newSSLInstallCmd())
 	cmd.AddCommand(newSSLAddCmd())
+	cmd.AddCommand(newSSLAdoptCmd())
 	cmd.AddCommand(newSSLRemoveCmd())
 	cmd.AddCommand(newSSLRenewCmd())
 	cmd.AddCommand(newSSLStatusCmd())
@@ -85,6 +86,47 @@ func newSSLAddCmd() *cobra.Command {
 	cmd.Flags().StringVar(&opts.Email, "email", "", "Email for certificate registration")
 	cmd.Flags().BoolVar(&opts.Staging, "staging", false, "Use Let's Encrypt staging server")
 	cmd.Flags().BoolVar(&opts.RedirectHTTP, "redirect-http", true, "Redirect HTTP to HTTPS")
+
+	return cmd
+}
+
+func newSSLAdoptCmd() *cobra.Command {
+	opts := ssl.AdoptOptions{RedirectHTTP: true}
+	var domainsStr string
+
+	cmd := &cobra.Command{
+		Use:   "adopt <project>",
+		Short: "Give a project a certificate certbot already holds",
+		Long: "Record an existing certbot certificate (a lineage under /etc/letsencrypt/live) on a project without\n" +
+			"issuing a new one. A project with an nginx vhost has HTTPS written into it straight away; otherwise\n" +
+			"HTTPS is written when the project's vhost is added. The certificate's renewal settings are not changed.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			opts.ProjectName = args[0]
+			opts.DryRun = globals.Flags.DryRun
+
+			if err := requireRootAndSupported(); err != nil {
+				return err
+			}
+
+			if domainsStr != "" {
+				opts.Domains = strings.Split(domainsStr, ",")
+			}
+
+			svc := ssl.New(opts.DryRun, globals.Flags.Verbose)
+			if err := svc.Adopt(cmd.Context(), opts); err != nil {
+				return err
+			}
+
+			return printSimpleResult(actions.SSLAdopt,
+				"Certificate "+opts.CertName+" adopted.", nil)
+		},
+	}
+
+	cmd.Flags().StringVar(&opts.CertName, "cert-name", "", "Certbot certificate (lineage) name")
+	cmd.Flags().StringVar(&domainsStr, "domains", "", "Comma-separated domain names (default: the names on the certificate)")
+	cmd.Flags().BoolVar(&opts.RedirectHTTP, "redirect-http", true, "Redirect HTTP to HTTPS")
+	_ = cmd.MarkFlagRequired("cert-name")
 
 	return cmd
 }
