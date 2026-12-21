@@ -114,6 +114,7 @@ var commandPaths = map[string][]string{
 
 	SSLInstall: {"ssl", "install"},
 	SSLAdd:     {"ssl", "add"},
+	SSLAdopt:   {"ssl", "adopt"},
 	SSLRemove:  {"ssl", "remove"},
 	SSLRenew:   {"ssl", "renew"},
 	SSLStatus:  {"ssl", "status"},

@@ -129,6 +129,63 @@ func (s *Service) Add(ctx context.Context, opts AddOptions) error {
 	return nil
 }
 
+// Adopt gives a project a certificate certbot already holds, for example one
+// issued before the server was managed by Abstrax. Nothing is issued: the
+// lineage is recorded on the project and, when the project has an nginx vhost,
+// HTTPS is rendered into it. A project without a vhost yet gets HTTPS when its
+// vhost is written. The lineage's renewal settings are left as they are.
+func (s *Service) Adopt(ctx context.Context, opts AdoptOptions) error {
+	state, err := s.projectsSvc.Info(ctx, opts.ProjectName)
+	if err != nil {
+		return fmt.Errorf("project %q not found: %w", opts.ProjectName, err)
+	}
+	if !project.ValidCertName(opts.CertName) {
+		return fmt.Errorf("invalid certificate name %q", opts.CertName)
+	}
+
+	live := filepath.Join(s.letsEncryptDir, "live", opts.CertName)
+	for _, file := range []string{"fullchain.pem", "privkey.pem"} {
+		if _, err := os.Stat(filepath.Join(live, file)); err != nil {
+			return fmt.Errorf("certificate %q has no %s in %s", opts.CertName, file, live)
+		}
+	}
+	info, err := readCertificate(s.letsEncryptDir, opts.CertName)
+	if err != nil {
+		return fmt.Errorf("reading certificate %q: %w", opts.CertName, err)
+	}
+
+	domains := cleanDomains(opts.Domains)
+	if len(domains) == 0 {
+		domains = info.Domains
+	}
+	if s.dryRun {
+		return nil
+	}
+
+	next := *state
+	next.SSLEnabled = true
+	next.UpdatedAt = s.now()
+	next.SSL = &project.SSLState{
+		CertificateName: opts.CertName,
+		Domains:         domains,
+		RedirectHTTP:    opts.RedirectHTTP,
+		IssuedAt:        info.NotBefore,
+		ExpiresAt:       info.NotAfter,
+	}
+
+	if err := s.projectsSvc.RenderVhost(ctx, &next); err != nil {
+		failed := *state
+		failed.SSL = withLastError(state.SSL, next.SSL, err)
+		_ = s.projectsSvc.SaveState(&failed)
+		return fmt.Errorf("enabling HTTPS with certificate %q in nginx failed: %w", opts.CertName, err)
+	}
+
+	if err := s.projectsSvc.SaveState(&next); err != nil {
+		return fmt.Errorf("updating project SSL state: %w", err)
+	}
+	return nil
+}
+
 // Remove removes the SSL certificate for a project.
 //
 // Order matters: HTTPS is taken out of the vhost and nginx is validated before
