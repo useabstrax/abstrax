@@ -156,8 +156,7 @@ jobs:
               for f in dist/abstrax-linux-*; do
                 [ -f "${f}" ] || continue
                 echo "curl -fsSL -o abstrax '${BASE}/${PREFIX}/$(basename "${f}")'"
-                echo "chmod +x abstrax"
-                echo "sudo mv abstrax /usr/local/bin/abstrax"
+                echo "sudo install -o root -g root -m 0755 abstrax /usr/local/bin/abstrax"
                 break
               done
               echo '```'

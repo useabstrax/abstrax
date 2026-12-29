@@ -28,6 +28,11 @@ archives:
   - id: abstrax
     format: tar.gz
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Unpacking as root keeps the recorded owner, so record root and not the build account.
+    builds_info:
+      owner: root
+      group: root
+      mode: 0755
     files:
       - LICENSE
       - NOTICE

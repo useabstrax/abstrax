@@ -79,8 +79,7 @@ wget "https://github.com/useabstrax/abstrax/releases/download/v${VERSION}/abstra
 wget "https://github.com/useabstrax/abstrax/releases/download/v${VERSION}/abstrax_${VERSION}_checksums.txt"
 sha256sum -c "abstrax_${VERSION}_checksums.txt" 2>&1 | grep "abstrax_${VERSION}_linux_${ARCH}.tar.gz"
 tar -xzf "abstrax_${VERSION}_linux_${ARCH}.tar.gz"
-chmod +x abstrax
-sudo mv abstrax /usr/local/bin/abstrax
+sudo install -o root -g root -m 0755 abstrax /usr/local/bin/abstrax
 ```
 
 See the [getting started guide](https://useabstrax.com/docs/getting-started) for checksum verification details and a command to resolve the latest version automatically.
@@ -102,7 +101,7 @@ git clone https://github.com/useabstrax/abstrax
 cd abstrax/cli
 go mod download
 go build -o abstrax ./cmd/abstrax
-sudo mv abstrax /usr/local/bin/abstrax
+sudo install -o root -g root -m 0755 abstrax /usr/local/bin/abstrax
 ```
 
 See [building from source](https://useabstrax.com/docs/contributing/building-from-source) for version metadata and release builds.
