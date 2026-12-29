@@ -4,6 +4,12 @@ All notable changes to Abstrax are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Release archive ownership** - The binary in release archives now belongs to `root`. Archives recorded the account that built the release (user ID 1001), and `tar` keeps that owner when it runs as root, so the installed binary could belong to an ordinary user. To correct an existing install, run `sudo chown root:root /usr/local/bin/abstrax`. `abstrax self update` corrects it too when it installs a newer version.
+
 ## [4.0.0] - 2026-11-15
 
 ### Added
